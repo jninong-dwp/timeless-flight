@@ -56,15 +56,12 @@ export async function PUT(request: Request) {
     const body = await request.json();
     if (body.marketplaceId) await setSetting("marketplaceId", body.marketplaceId);
     if (typeof body.searchRunsPerDay === "number") await setSetting("searchRunsPerDay", body.searchRunsPerDay);
-    if (
-      body.shippingLocalUsd !== undefined ||
-      body.shippingUsUsd !== undefined ||
-      body.shippingOvernightUsd !== undefined
-    ) {
+    if (body.shippingUsUsd !== undefined || body.shippingOvernightUsd !== undefined) {
       const current = await getShippingRates();
+      const usUsd = normalizeShippingRate(body.shippingUsUsd, current.usUsd);
       await saveShippingRates({
-        localUsd: normalizeShippingRate(body.shippingLocalUsd, current.localUsd),
-        usUsd: normalizeShippingRate(body.shippingUsUsd, current.usUsd),
+        localUsd: usUsd,
+        usUsd,
         overnightUsd: normalizeShippingRate(body.shippingOvernightUsd, current.overnightUsd)
       });
     }

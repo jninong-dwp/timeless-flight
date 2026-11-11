@@ -79,7 +79,7 @@ export async function POST(request: Request) {
 
       if (order && !order.purchaseEmailSentAt && order.customerEmail) {
         try {
-          await sendOrderPaidEmail({
+          const emailed = await sendOrderPaidEmail({
             customerName: order.customerName,
             customerEmail: order.customerEmail,
             items: order.items,
@@ -90,11 +90,16 @@ export async function POST(request: Request) {
             insuranceUsd: order.insuranceUsd,
             insuranceLabel: order.insuranceLabel,
             taxUsd: order.taxUsd,
+            shippingMethod: order.shippingMethod,
             shippingAddress: order.shippingAddress,
             totalUsd: order.totalUsd,
             couponCode: order.couponCode
           });
-          await Order.updateOne({ _id: order._id }, { $set: { purchaseEmailSentAt: new Date() } });
+          if (emailed) {
+            await Order.updateOne({ _id: order._id }, { $set: { purchaseEmailSentAt: new Date() } });
+          } else {
+            console.error("Purchase confirmation email was not sent: SMTP is not configured.");
+          }
         } catch (error) {
           console.error("Failed to send purchase confirmation email.", error);
         }

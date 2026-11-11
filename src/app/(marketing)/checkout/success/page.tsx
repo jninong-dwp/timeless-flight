@@ -87,7 +87,7 @@ function CheckoutSuccessContent() {
       <p className="section-copy max-w-2xl">
         {paid
           ? payload.order?.shippingMethod === "pickup"
-            ? "Thank you for your purchase. A confirmation email is on the way. We will contact you when the watch is ready for pickup in Plano."
+            ? "Thank you for your purchase. A confirmation email with your receipt is on the way. Call or reply to that email for the exact Frisco pickup address."
             : "Thank you for your purchase. A confirmation email is on the way, and we will send tracking when your watch ships."
           : "Your checkout session was created. If payment is still processing, refresh in a moment."}
       </p>
@@ -100,7 +100,7 @@ function CheckoutSuccessContent() {
         {payload.order?.shippingMethod === "pickup" ? (
           <p>
             <span className="text-[var(--muted)]">Fulfillment: </span>
-            {payload.order.shippingLabel || "Store pickup — Plano, TX"}
+            {payload.order.shippingLabel || "Store pickup — Frisco, TX"}
           </p>
         ) : payload.order?.shippingUsd ? (
           <p>

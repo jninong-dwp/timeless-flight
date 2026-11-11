@@ -134,6 +134,7 @@ export type OrderMailPayload = {
   insuranceUsd?: number;
   insuranceLabel?: string;
   taxUsd?: number;
+  shippingMethod?: string;
   shippingAddress?: OrderMailAddress;
   totalUsd: number;
   couponCode?: string;
@@ -158,13 +159,20 @@ function orderItemsText(items: OrderMailItem[]) {
 }
 
 export async function sendOrderPaidEmail(order: OrderMailPayload) {
-  if (!isEmailConfigured() || !order.customerEmail) return;
+  if (!isEmailConfigured() || !order.customerEmail) return false;
 
   const address = formatAddress(order.shippingAddress);
-  const pickup = /pickup/i.test(order.shippingLabel || "");
-  const subject = `Order confirmed — ${SITE_NAME}`;
+  const pickup = order.shippingMethod === "pickup" || /pickup/i.test(order.shippingLabel || "");
+  const pickupInstructions = [
+    "Pickup in Frisco, TX.",
+    `Call ${SITE_PHONE_DISPLAY} or reply to this email for the exact pickup address and a time to collect your watch.`
+  ].join("\n");
+  const subject = `Receipt — ${SITE_NAME}`;
   const text = [
     `Thank you${order.customerName ? `, ${order.customerName}` : ""} for your purchase from ${SITE_NAME}.`,
+    "This email is your receipt.",
+    "",
+    `Email: ${order.customerEmail}`,
     "",
     "Items:",
     orderItemsText(order.items),
@@ -174,14 +182,16 @@ export async function sendOrderPaidEmail(order: OrderMailPayload) {
     `Shipping${order.shippingLabel ? ` (${order.shippingLabel})` : ""}: ${money(order.shippingUsd || 0)}`,
     order.insuranceUsd
       ? `${order.insuranceLabel || "Insurance"}: ${money(order.insuranceUsd)}`
-      : "",
-    order.taxUsd ? `Tax: ${money(order.taxUsd)}` : "",
+      : pickup
+        ? "Insurance: not required for pickup"
+        : "",
+    order.taxUsd ? `Tax: ${money(order.taxUsd)}` : "Tax: $0",
     `Total: ${money(order.totalUsd)}`,
     "",
-    address ? `Ship to:\n${address}` : pickup ? "Pickup in Plano, TX." : "",
+    pickup ? pickupInstructions : address ? `Ship to:\n${address}` : "",
     "",
     pickup
-      ? "We will contact you when your watch is ready for pickup."
+      ? "We will confirm when your watch is ready for pickup."
       : "We will email tracking as soon as your watch ships.",
     `Questions: ${SITE_PHONE_DISPLAY}`
   ]
@@ -196,21 +206,36 @@ export async function sendOrderPaidEmail(order: OrderMailPayload) {
     html: `
       <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #111;">
         <p>Thank you${order.customerName ? `, ${order.customerName}` : ""} for your purchase from ${SITE_NAME}.</p>
+        <p>This email is your receipt.</p>
+        <p><strong>Email:</strong> ${order.customerEmail}</p>
         <p><strong>Items</strong><br />${orderItemsText(order.items).replace(/\n/g, "<br />")}</p>
         <p>
           Subtotal: ${money(order.subtotalUsd)}<br />
           ${order.discountUsd ? `Discount${order.couponCode ? ` (${order.couponCode})` : ""}: -${money(order.discountUsd)}<br />` : ""}
           Shipping${order.shippingLabel ? ` (${order.shippingLabel})` : ""}: ${money(order.shippingUsd || 0)}<br />
-          ${order.insuranceUsd ? `${order.insuranceLabel || "Insurance"}: ${money(order.insuranceUsd)}<br />` : ""}
-          ${order.taxUsd ? `Tax: ${money(order.taxUsd)}<br />` : ""}
+          ${
+            order.insuranceUsd
+              ? `${order.insuranceLabel || "Insurance"}: ${money(order.insuranceUsd)}<br />`
+              : pickup
+                ? "Insurance: not required for pickup<br />"
+                : ""
+          }
+          Tax: ${money(order.taxUsd || 0)}<br />
           <strong>Total: ${money(order.totalUsd)}</strong>
         </p>
-        ${address ? `<p><strong>Ship to</strong><br />${address.replace(/\n/g, "<br />")}</p>` : pickup ? "<p><strong>Pickup</strong> in Plano, TX.</p>" : ""}
-        <p>${pickup ? "We will contact you when your watch is ready for pickup." : "We will email tracking as soon as your watch ships."}</p>
+        ${
+          pickup
+            ? `<p><strong>Pickup</strong> in Frisco, TX.<br />Call <a href="tel:+17373873738">${SITE_PHONE_DISPLAY}</a> or reply to this email for the exact pickup address and a time to collect your watch.</p>`
+            : address
+              ? `<p><strong>Ship to</strong><br />${address.replace(/\n/g, "<br />")}</p>`
+              : ""
+        }
+        <p>${pickup ? "We will confirm when your watch is ready for pickup." : "We will email tracking as soon as your watch ships."}</p>
         <p style="color:#666;">Questions: ${SITE_PHONE_DISPLAY}</p>
       </div>
     `
   });
+  return true;
 }
 
 export async function sendOrderShippedEmail(order: OrderMailPayload) {

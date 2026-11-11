@@ -1,6 +1,6 @@
-export const SHIPPING_LOCAL_USD = 45;
-export const SHIPPING_US_USD = 75;
-export const SHIPPING_OVERNIGHT_USD = 175;
+export const SHIPPING_LOCAL_USD = 8;
+export const SHIPPING_US_USD = 8;
+export const SHIPPING_OVERNIGHT_USD = 40;
 
 export type ShippingRates = {
   localUsd: number;
@@ -21,9 +21,10 @@ export function normalizeShippingRate(value: unknown, fallback: number) {
 }
 
 export function normalizeShippingRates(input?: Partial<ShippingRates> | null): ShippingRates {
+  const usUsd = normalizeShippingRate(input?.usUsd, DEFAULT_SHIPPING_RATES.usUsd);
   return {
-    localUsd: normalizeShippingRate(input?.localUsd, DEFAULT_SHIPPING_RATES.localUsd),
-    usUsd: normalizeShippingRate(input?.usUsd, DEFAULT_SHIPPING_RATES.usUsd),
+    localUsd: usUsd,
+    usUsd,
     overnightUsd: normalizeShippingRate(input?.overnightUsd, DEFAULT_SHIPPING_RATES.overnightUsd)
   };
 }
@@ -39,21 +40,12 @@ export const SHIPPING_CARRIER_LABELS: Record<ShippingCarrier, string> = {
   fedex: "FedEx"
 };
 
-/** DFW metro prefixes: Plano, Dallas, Fort Worth, Arlington, and nearby. */
-const LOCAL_ZIP_PREFIXES = ["750", "751", "752", "753", "760", "761", "762"];
-
 export function normalizeUsZip(value: string) {
   return value.replace(/\D/g, "").slice(0, 5);
 }
 
 export function isUsZip(value: string) {
   return /^\d{5}$/.test(normalizeUsZip(value));
-}
-
-export function isLocalPlanoShippingZip(value: string) {
-  const zip = normalizeUsZip(value);
-  if (zip.length !== 5) return false;
-  return LOCAL_ZIP_PREFIXES.includes(zip.slice(0, 3));
 }
 
 export function isShippingMethod(value: string): value is ShippingMethod {
@@ -138,30 +130,23 @@ export function quoteShipping(
     return {
       amountUsd: 0,
       zone: "" as const,
-      label: "Store pickup — Plano, TX"
+      label: "Store pickup — Frisco, TX"
     };
   }
 
   const live = normalizeShippingRates(rates);
-  const local = isLocalPlanoShippingZip(zip);
   const quoted =
     method === "overnight"
       ? {
           amountUsd: live.overnightUsd,
-          zone: local ? ("local" as const) : ("us" as const),
+          zone: "us" as const,
           label: "Overnight insured shipping (US)"
         }
-      : local
-        ? {
-            amountUsd: live.localUsd,
-            zone: "local" as const,
-            label: "Insured ground — Plano / DFW"
-          }
-        : {
-            amountUsd: live.usUsd,
-            zone: "us" as const,
-            label: "Insured ground — rest of US"
-          };
+      : {
+          amountUsd: live.usUsd,
+          zone: "us" as const,
+          label: "Insured ground — US"
+        };
 
   if (!isComplimentaryShipping(percentOff)) return quoted;
 

@@ -12,9 +12,16 @@ const SHIPPING_RATES_KEY = "shippingRates";
 const INSURANCE_SETTINGS_KEY = "insuranceSettings";
 const TAX_SETTINGS_KEY = "taxSettings";
 
+const LEGACY_SHIPPING_RATES = { usUsd: 75, overnightUsd: 175 };
+
+function isLegacyShippingRates(stored?: Partial<ShippingRates> | null) {
+  return Number(stored?.usUsd) === LEGACY_SHIPPING_RATES.usUsd && Number(stored?.overnightUsd) === LEGACY_SHIPPING_RATES.overnightUsd;
+}
+
 export async function getShippingRates(): Promise<ShippingRates> {
   await connectMongo();
   const stored = await getSetting<Partial<ShippingRates> | null>(SHIPPING_RATES_KEY, null);
+  if (isLegacyShippingRates(stored)) return normalizeShippingRates(null);
   return normalizeShippingRates(stored);
 }
 

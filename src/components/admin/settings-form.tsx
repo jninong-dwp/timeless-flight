@@ -86,22 +86,9 @@ export function SettingsForm() {
             watch only. A 100% coupon still waives shipping and insurance; other percent codes apply to the watch
             subtotal only.
           </p>
-          <div className="grid gap-3 md:grid-cols-3">
+          <div className="grid gap-3 md:grid-cols-2">
             <label className="space-y-1 text-xs text-[var(--muted)]">
-              Plano / DFW ground
-              <input
-                type="number"
-                min={0}
-                step="0.01"
-                value={settings.shippingLocalUsd}
-                onChange={(event) =>
-                  setSettings({ ...settings, shippingLocalUsd: Number(event.target.value) })
-                }
-                className="w-full rounded-xl border border-white/15 bg-transparent px-3 py-2 text-sm text-white"
-              />
-            </label>
-            <label className="space-y-1 text-xs text-[var(--muted)]">
-              Rest of US ground
+              US ground ($)
               <input
                 type="number"
                 min={0}

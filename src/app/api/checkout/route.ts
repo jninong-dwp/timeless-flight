@@ -252,6 +252,7 @@ export async function POST(request: Request) {
     // $0 Checkout Sessions do not create a PaymentIntent.
     if (totalUsd > 0) {
       sessionParams.payment_intent_data = {
+        receipt_email: customerEmail,
         metadata: {
           customerName,
           customerEmail,

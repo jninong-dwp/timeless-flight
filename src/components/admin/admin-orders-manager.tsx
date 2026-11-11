@@ -187,7 +187,7 @@ export function AdminOrdersManager() {
                 ) : null}
 
                 {order.shippingMethod === "pickup" ? (
-                  <p className="text-sm text-[var(--muted)]">Pickup in Plano — no tracking.</p>
+                  <p className="text-sm text-[var(--muted)]">Pickup in Frisco — no tracking.</p>
                 ) : (
                   <div className="grid gap-2 sm:grid-cols-[8rem_1fr_auto]">
                     <select

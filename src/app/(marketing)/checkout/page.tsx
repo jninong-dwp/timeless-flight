@@ -225,8 +225,8 @@ function CheckoutContent() {
     <section className="space-y-6">
       <h1 className="section-title">Checkout</h1>
       <p className="section-copy max-w-3xl">
-        Review your cart and continue to secure Stripe payment. We ship inside the US from Plano, TX, or you can pick up
-        in Plano. Sales tax is charged on the watch only — never on shipping or insurance. Percent coupons apply to the
+        Review your cart and continue to secure Stripe payment. We ship inside the US from Frisco, TX, or you can pick up
+        in Frisco. Sales tax is charged on the watch only — never on shipping or insurance. Percent coupons apply to the
         watch subtotal; a 100% code also covers shipping and insurance.
       </p>
 
@@ -305,7 +305,7 @@ function CheckoutContent() {
                   onChange={() => setShippingMethod("pickup")}
                   className="mt-1"
                 />
-                <span>Pickup in Plano, TX — no shipping or insurance</span>
+                <span>Pickup in Frisco, TX — no shipping or insurance</span>
               </label>
               <label className="flex cursor-pointer items-start gap-2 text-sm">
                 <input
@@ -316,7 +316,7 @@ function CheckoutContent() {
                   className="mt-1"
                 />
                 <span>
-                  {`Insured ground — $${shippingRates.localUsd.toLocaleString()} Plano / DFW, $${shippingRates.usUsd.toLocaleString()} rest of US`}
+                  {`Insured ground — $${shippingRates.usUsd.toLocaleString()} US`}
                 </span>
               </label>
               <label className="flex cursor-pointer items-start gap-2 text-sm">
@@ -327,12 +327,13 @@ function CheckoutContent() {
                   onChange={() => setShippingMethod("overnight")}
                   className="mt-1"
                 />
-                <span>Overnight insured — ${shippingRates.overnightUsd.toLocaleString()} anywhere in the US</span>
+                <span>Overnight insured — ${shippingRates.overnightUsd.toLocaleString()} US</span>
               </label>
             </fieldset>
             {pickup ? (
               <p className="text-xs text-[var(--muted)]">
-                We will contact you when the watch is ready. Tax is still charged on the watch only.
+                You will get a receipt by email. Call or reply to that email for the exact Frisco pickup address. Tax is
+                still charged on the watch only.
               </p>
             ) : (
               <>
