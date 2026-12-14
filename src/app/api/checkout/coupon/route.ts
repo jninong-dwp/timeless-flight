@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { promotionWindowError } from "@/lib/promo";
+import { checkPromotion } from "@/lib/promo";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
 
 export async function POST(request: Request) {
@@ -35,13 +35,13 @@ export async function POST(request: Request) {
         ? promo.promotion.coupon
         : null;
 
-    const windowError = promotionWindowError(promo, coupon);
-    if (windowError) {
-      return NextResponse.json({ error: windowError }, { status: 400 });
+    const checked = checkPromotion(promo, coupon);
+    if (!checked.ok) {
+      return NextResponse.json({ error: checked.error }, { status: 400 });
     }
 
-    const percentOff = typeof coupon.percent_off === "number" ? coupon.percent_off : 0;
-    const amountOffCents = typeof coupon.amount_off === "number" ? coupon.amount_off : 0;
+    const percentOff = typeof checked.coupon.percent_off === "number" ? checked.coupon.percent_off : 0;
+    const amountOffCents = typeof checked.coupon.amount_off === "number" ? checked.coupon.amount_off : 0;
 
     let discountAmount = 0;
     if (percentOff > 0) {

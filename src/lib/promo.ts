@@ -1,17 +1,21 @@
 import type Stripe from "stripe";
 
-export function promotionWindowError(
+export type PromotionCheck =
+  | { ok: true; coupon: Stripe.Coupon }
+  | { ok: false; error: string };
+
+export function checkPromotion(
   promo: Stripe.PromotionCode,
   coupon: Stripe.Coupon | null
-): string | null {
+): PromotionCheck {
   if (!promo.active || !coupon || coupon.valid === false) {
-    return "Coupon is invalid or inactive.";
+    return { ok: false, error: "Coupon is invalid or inactive." };
   }
 
   const now = Date.now();
   const startsAt = Date.parse(promo.metadata?.starts_at || "");
   if (Number.isFinite(startsAt) && now < startsAt) {
-    return "Coupon is not active yet.";
+    return { ok: false, error: "Coupon is not active yet." };
   }
 
   const expiresAtMs =
@@ -19,8 +23,8 @@ export function promotionWindowError(
       ? promo.expires_at * 1000
       : Date.parse(promo.metadata?.expires_at || "");
   if (Number.isFinite(expiresAtMs) && now > expiresAtMs) {
-    return "Coupon has expired.";
+    return { ok: false, error: "Coupon has expired." };
   }
 
-  return null;
+  return { ok: true, coupon };
 }
