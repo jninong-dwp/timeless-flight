@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { promotionWindowError } from "@/lib/promo";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
 
 export async function POST(request: Request) {
@@ -34,8 +35,9 @@ export async function POST(request: Request) {
         ? promo.promotion.coupon
         : null;
 
-    if (!coupon || coupon.valid === false) {
-      return NextResponse.json({ error: "Coupon is invalid or inactive." }, { status: 400 });
+    const windowError = promotionWindowError(promo, coupon);
+    if (windowError) {
+      return NextResponse.json({ error: windowError }, { status: 400 });
     }
 
     const percentOff = typeof coupon.percent_off === "number" ? coupon.percent_off : 0;

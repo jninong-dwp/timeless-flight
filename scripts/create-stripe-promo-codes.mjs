@@ -4,8 +4,10 @@
  *   node --env-file=.env.local scripts/create-stripe-promo-codes.mjs
  *   node --env-file=.env.local scripts/create-stripe-promo-codes.mjs 100
  *   node --env-file=.env.local scripts/create-stripe-promo-codes.mjs --replace 25 20 15 10 5 100
+ *   node --env-file=.env.local scripts/create-stripe-promo-codes.mjs --starts-at=2026-12-12T00:00:00-06:00 --expires-at=2027-01-05T23:59:59-06:00 30
  *
  * --replace deactivates previously saved promotion codes in stripe-promo-codes.local.json
+ * --starts-at / --expires-at are ISO timestamps (store timezone America/Chicago).
  */
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -24,16 +26,40 @@ function makeAviatorCode(percent) {
   return `AVIATOR${percent}${suffix}`;
 }
 
+function parseTimestamp(flag, raw) {
+  const parsed = Date.parse(raw);
+  if (!Number.isFinite(parsed)) {
+    throw new Error(`${flag} must be a valid ISO timestamp.`);
+  }
+  return parsed;
+}
+
 function parseArgs(argv) {
   const args = argv.slice(2);
   const replace = args.includes("--replace");
-  const values = args
-    .filter((value) => value !== "--replace")
-    .map((value) => Number(value))
-    .filter((value) => Number.isFinite(value) && value > 0 && value <= 100);
+  let expiresAtMs = null;
+  let startsAtIso = "";
+  const values = [];
+  for (const arg of args) {
+    if (arg === "--replace") continue;
+    if (arg.startsWith("--expires-at=")) {
+      expiresAtMs = parseTimestamp("--expires-at", arg.slice("--expires-at=".length));
+      continue;
+    }
+    if (arg.startsWith("--starts-at=")) {
+      const ms = parseTimestamp("--starts-at", arg.slice("--starts-at=".length));
+      startsAtIso = new Date(ms).toISOString();
+      continue;
+    }
+    const value = Number(arg);
+    if (Number.isFinite(value) && value > 0 && value <= 100) values.push(value);
+  }
   return {
     replace,
-    percents: values.length > 0 ? values : DEFAULT_PERCENTS
+    percents: values.length > 0 ? values : DEFAULT_PERCENTS,
+    expiresAtSeconds: expiresAtMs == null ? null : Math.floor(expiresAtMs / 1000),
+    expiresAtIso: expiresAtMs == null ? "" : new Date(expiresAtMs).toISOString(),
+    startsAtIso
   };
 }
 
@@ -43,7 +69,7 @@ async function main() {
     throw new Error("STRIPE_SECRET_KEY is missing. Use --env-file=.env.local");
   }
 
-  const { replace, percents } = parseArgs(process.argv);
+  const { replace, percents, expiresAtSeconds, expiresAtIso, startsAtIso } = parseArgs(process.argv);
   const stripe = new Stripe(key);
   const outPath = resolve(process.cwd(), "stripe-promo-codes.local.json");
 
@@ -78,13 +104,22 @@ async function main() {
   const created = [];
   for (const percent of percents) {
     const code = makeAviatorCode(percent);
+    const purpose = percent === 100 ? "test_discount" : "private_discount";
     const coupon = await stripe.coupons.create({
       percent_off: percent,
       duration: "forever",
-      name: percent === 100 ? "Private test 100% off" : `Private ${percent}% off`,
+      name:
+        percent === 100
+          ? "Private test 100% off"
+          : startsAtIso || expiresAtIso
+            ? `${percent}% off (dated)`
+            : `Private ${percent}% off`,
+      ...(expiresAtSeconds ? { redeem_by: expiresAtSeconds } : {}),
       metadata: {
-        purpose: percent === 100 ? "test_discount" : "private_discount",
-        percent_off: String(percent)
+        purpose,
+        percent_off: String(percent),
+        ...(startsAtIso ? { starts_at: startsAtIso } : {}),
+        ...(expiresAtIso ? { expires_at: expiresAtIso } : {})
       }
     });
 
@@ -92,9 +127,12 @@ async function main() {
       promotion: { type: "coupon", coupon: coupon.id },
       code,
       active: true,
+      ...(expiresAtSeconds ? { expires_at: expiresAtSeconds } : {}),
       metadata: {
         percent_off: String(percent),
-        purpose: percent === 100 ? "test_discount" : "private_discount"
+        purpose,
+        ...(startsAtIso ? { starts_at: startsAtIso } : {}),
+        ...(expiresAtIso ? { expires_at: expiresAtIso } : {})
       }
     });
 
@@ -103,7 +141,9 @@ async function main() {
       code: promotionCode.code,
       couponId: coupon.id,
       promotionCodeId: promotionCode.id,
-      active: true
+      active: true,
+      startsAt: startsAtIso || null,
+      expiresAt: expiresAtIso || null
     });
 
     console.log(`${percent}% → ${promotionCode.code}`);

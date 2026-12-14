@@ -9,6 +9,7 @@ import {
   quoteShipping
 } from "@/lib/shipping";
 import { getInsuranceSettings, getShippingRates, getTaxSettings } from "@/lib/shipping-settings";
+import { promotionWindowError } from "@/lib/promo";
 import { dollarsToCents, getSiteUrl, getStripe, isStripeConfigured } from "@/lib/stripe";
 import { quoteWatchTax } from "@/lib/tax";
 import { AbandonedCart } from "@/models/AbandonedCart";
@@ -37,7 +38,7 @@ async function resolvePromotionCode(stripe: Stripe, code: string) {
     typeof promo.promotion?.coupon === "object" && promo.promotion.coupon !== null
       ? promo.promotion.coupon
       : null;
-  if (!coupon || coupon.valid === false) return null;
+  if (promotionWindowError(promo, coupon)) return null;
 
   return { promo, coupon };
 }
