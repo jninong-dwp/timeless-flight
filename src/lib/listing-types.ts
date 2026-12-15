@@ -137,6 +137,7 @@ export interface ShopListing {
   limitedEdition?: boolean;
   callForPricing?: boolean;
   productionQuantity?: string;
+  salePercent?: number;
 }
 
 export function isVintageYear(year: number, now = new Date().getFullYear()) {
@@ -158,11 +159,45 @@ export function isCallForPricing(listing: Pick<ShopListing, "callForPricing" | "
   return Boolean(listing.callForPricing) || listing.priceUsd <= 0;
 }
 
-export function formatListingPrice(listing: Pick<ShopListing, "callForPricing" | "priceUsd">) {
-  if (isCallForPricing(listing)) return "Call for Pricing";
-  return `$${listing.priceUsd.toLocaleString()}`;
+export function normalizeSalePercent(value: unknown) {
+  const percent = Number(value);
+  if (!Number.isFinite(percent) || percent <= 0) return 0;
+  return Math.min(100, Math.round(percent * 100) / 100);
 }
 
-export function canAddToCart(listing: Pick<ShopListing, "inStock" | "callForPricing" | "priceUsd">) {
-  return listing.inStock === true && listing.priceUsd > 0 && !isCallForPricing(listing);
+export function listingSalePercent(listing: Pick<ShopListing, "salePercent" | "callForPricing" | "priceUsd">) {
+  if (isCallForPricing(listing)) return 0;
+  return normalizeSalePercent(listing.salePercent);
+}
+
+export function isOnSale(listing: Pick<ShopListing, "salePercent" | "callForPricing" | "priceUsd">) {
+  return listingSalePercent(listing) > 0;
+}
+
+export function listingSalePriceUsd(listing: Pick<ShopListing, "priceUsd" | "salePercent" | "callForPricing">) {
+  const percent = listingSalePercent(listing);
+  if (percent <= 0) return listing.priceUsd;
+  return Math.round(listing.priceUsd * (1 - percent / 100) * 100) / 100;
+}
+
+export function listingCartPriceUsd(listing: Pick<ShopListing, "priceUsd" | "salePercent" | "callForPricing">) {
+  if (isCallForPricing(listing)) return 0;
+  return listingSalePriceUsd(listing);
+}
+
+export function formatUsd(amount: number) {
+  return `$${amount.toLocaleString()}`;
+}
+
+export function formatListingPrice(
+  listing: Pick<ShopListing, "callForPricing" | "priceUsd" | "salePercent">
+) {
+  if (isCallForPricing(listing)) return "Call for Pricing";
+  return formatUsd(listingCartPriceUsd(listing));
+}
+
+export function canAddToCart(
+  listing: Pick<ShopListing, "inStock" | "callForPricing" | "priceUsd" | "salePercent">
+) {
+  return listing.inStock === true && listingCartPriceUsd(listing) > 0 && !isCallForPricing(listing);
 }

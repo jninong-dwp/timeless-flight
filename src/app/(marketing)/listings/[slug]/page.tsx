@@ -12,7 +12,8 @@ import {
   listingProductJsonLd,
   listingSpecRows
 } from "@/lib/listing-seo";
-import { listingSection, formatListingPrice, isCallForPricing, stockLabel } from "@/lib/listing-types";
+import { ListingPrice } from "@/components/listing-price";
+import { listingSection, isCallForPricing, isOnSale, stockLabel } from "@/lib/listing-types";
 import { getListingBySlug, getRelatedListings } from "@/lib/listings-service";
 import { SITE_PHONE_DISPLAY, SITE_PHONE_HREF } from "@/lib/site";
 import { notFound } from "next/navigation";
@@ -74,7 +75,10 @@ export default async function ListingDetailPage({ params }: ListingDetailProps) 
         <div className="space-y-4">
           <p className="text-sm uppercase tracking-[0.18em] text-[var(--brand-c)]">{listing.brand}</p>
           <h1 className="section-title">{listing.name}</h1>
-          <p className="text-2xl font-semibold">{formatListingPrice(listing)}</p>
+          {isOnSale(listing) ? (
+            <p className="text-xs uppercase tracking-[0.18em] text-amber-200">Sale</p>
+          ) : null}
+          <ListingPrice listing={listing} size="detail" />
           <p className={`text-sm font-medium ${inStock ? "text-[var(--brand-c)]" : "text-amber-200"}`}>
             {stockLabel(listing)}
           </p>

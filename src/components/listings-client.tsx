@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { ListingCard } from "@/components/listing-card";
 import {
   catalogWatchBrands,
+  listingCartPriceUsd,
   listingMatchesBrand,
   listingMatchesQuery,
   listingSection,
@@ -67,7 +68,7 @@ function ListingsClientInner({
 
   const brands = useMemo(() => catalogWatchBrands(listings.map((item) => item.brand)), [listings]);
   const collections = useMemo(() => unique(listings.map((item) => item.collection)), [listings]);
-  const prices = listings.map((item) => item.priceUsd);
+  const prices = listings.map((item) => listingCartPriceUsd(item));
   const highest = prices.length ? Math.max(...prices) : 0;
   const isSearching = query.trim().length > 0 || (brandFilter !== "all" && Boolean(brandFilter));
 
@@ -91,7 +92,8 @@ function ListingsClientInner({
         (availability === "in-stock" && listing.inStock) ||
         (availability === "preorder" && !listing.inStock);
       const matchesPrice =
-        maxPrice === "all" || (listing.priceUsd > 0 && !listing.callForPricing && listing.priceUsd <= cap);
+        maxPrice === "all" ||
+        (listingCartPriceUsd(listing) > 0 && !listing.callForPricing && listingCartPriceUsd(listing) <= cap);
       return (
         matchesQuery &&
         matchesBrand &&
@@ -105,9 +107,11 @@ function ListingsClientInner({
 
     const sorted = [...results];
     const priceAsc = (listing: ShopListing) =>
-      listing.callForPricing || listing.priceUsd <= 0 ? Number.POSITIVE_INFINITY : listing.priceUsd;
+      listing.callForPricing || listingCartPriceUsd(listing) <= 0
+        ? Number.POSITIVE_INFINITY
+        : listingCartPriceUsd(listing);
     const priceDesc = (listing: ShopListing) =>
-      listing.callForPricing || listing.priceUsd <= 0 ? -1 : listing.priceUsd;
+      listing.callForPricing || listingCartPriceUsd(listing) <= 0 ? -1 : listingCartPriceUsd(listing);
     if (sortBy === "price-asc") sorted.sort((a, b) => priceAsc(a) - priceAsc(b));
     if (sortBy === "price-desc") sorted.sort((a, b) => priceDesc(b) - priceDesc(a));
     if (sortBy === "year-desc") sorted.sort((a, b) => b.year - a.year);

@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ListingCard } from "@/components/listing-card";
 import { PortfolioCard } from "@/components/portfolio-card";
+import { SaleBanner } from "@/components/sale-banner";
 import { TestimonialsSection } from "@/components/testimonials-section";
 import { VideoPlayer } from "@/components/video-player";
 import { WatchSearchForm } from "@/components/watch-search-form";
 import { getPublishedListings } from "@/lib/listings-service";
+import { getSaleBanner } from "@/lib/sale";
 import { getFeaturedVideos } from "@/lib/videos-service";
 import { portfolioCategories } from "@/data/portfolio";
 import { staticPageMetadata } from "@/lib/listing-seo";
@@ -25,7 +27,11 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const [listings, featuredVideos] = await Promise.all([getPublishedListings(), getFeaturedVideos(3)]);
+  const [listings, featuredVideos, saleBanner] = await Promise.all([
+    getPublishedListings(),
+    getFeaturedVideos(3),
+    getSaleBanner()
+  ]);
 
   return (
     <div className="space-y-10 md:space-y-14">
@@ -97,6 +103,8 @@ export default async function HomePage() {
           <p className="text-sm text-[var(--muted)]">Restoration, repair, and as-is project pieces.</p>
         </Link>
       </section>
+
+      <SaleBanner banner={saleBanner} />
 
       <section className="space-y-5">
         <div className="flex items-end justify-between">

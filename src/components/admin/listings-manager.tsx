@@ -22,6 +22,7 @@ interface ListingRow {
   category: "shop" | "vintage" | "project";
   inStock: boolean;
   availabilityNote: string;
+  salePercent: number;
 }
 
 const emptyForm: Omit<ListingRow, "_id"> = {
@@ -39,7 +40,8 @@ const emptyForm: Omit<ListingRow, "_id"> = {
   published: true,
   category: "shop",
   inStock: true,
-  availabilityNote: ""
+  availabilityNote: "",
+  salePercent: 0
 };
 
 function slugify(value: string) {
@@ -76,7 +78,8 @@ export function ListingsManager() {
         collection: listing.collection || "",
         category: listing.category || "shop",
         inStock: listing.inStock !== false,
-        availabilityNote: listing.availabilityNote || ""
+        availabilityNote: listing.availabilityNote || "",
+        salePercent: Number(listing.salePercent) || 0
       }))
     );
   };
@@ -398,6 +401,15 @@ export function ListingsManager() {
             placeholder="Price USD"
             className="rounded-xl border border-white/15 bg-transparent px-3 py-2 text-sm"
           />
+          <input
+            type="number"
+            min={0}
+            max={100}
+            value={form.salePercent}
+            onChange={(event) => setForm({ ...form, salePercent: Number(event.target.value) || 0 })}
+            placeholder="Sale % (0 = none)"
+            className="rounded-xl border border-white/15 bg-transparent px-3 py-2 text-sm"
+          />
           <label className="flex items-center gap-2 text-sm">
             <input
               type="checkbox"
@@ -544,7 +556,8 @@ export function ListingsManager() {
             <div className="min-w-[220px] flex-1">
               <p className="font-medium">{listing.name}</p>
               <p className="text-sm text-[var(--muted)]">
-                {listing.brand} • ${listing.priceUsd.toLocaleString()} • {listing.published ? "Published" : "Draft"}
+                {listing.brand} • ${listing.priceUsd.toLocaleString()}
+                {listing.salePercent > 0 ? ` • ${listing.salePercent}% off` : ""} • {listing.published ? "Published" : "Draft"}
                 {listing.inStock ? " • In stock" : " • Pre-order"}
                 {listing.category !== "shop" ? ` • ${listing.category}` : ""}
                 {(listing.imageUrls?.length ?? 0) > 0 ? ` • ${1 + listing.imageUrls.length} images` : ""}
@@ -572,7 +585,8 @@ export function ListingsManager() {
                     published: listing.published,
                     category: listing.category || "shop",
                     inStock: listing.inStock !== false,
-                    availabilityNote: listing.availabilityNote || ""
+                    availabilityNote: listing.availabilityNote || "",
+                    salePercent: listing.salePercent || 0
                   });
                 }}
               >

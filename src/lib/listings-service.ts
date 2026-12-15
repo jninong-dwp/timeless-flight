@@ -2,8 +2,10 @@ import { connectMongo } from "@/lib/mongodb";
 import { normalizePublicImageUrl, normalizePublicImageUrls } from "@/lib/r2";
 import {
   canonicalWatchBrand,
+  isOnSale,
   listingMatchesBrand,
   listingSection,
+  normalizeSalePercent,
   PLACEHOLDER_IMAGE,
   type ListingCategory,
   type ListingCondition,
@@ -35,6 +37,7 @@ function asPublicListing(input: {
   limitedEdition?: boolean;
   callForPricing?: boolean;
   productionQuantity?: string;
+  salePercent?: number;
 }): PublicListing {
   const category = (input.category as ListingCategory) || "shop";
   return {
@@ -57,7 +60,8 @@ function asPublicListing(input: {
     availabilityNote: input.availabilityNote || "",
     limitedEdition: Boolean(input.limitedEdition),
     callForPricing: Boolean(input.callForPricing) || Number(input.priceUsd) <= 0,
-    productionQuantity: input.productionQuantity || ""
+    productionQuantity: input.productionQuantity || "",
+    salePercent: normalizeSalePercent(input.salePercent)
   };
 }
 
@@ -82,6 +86,7 @@ function fromDoc(doc: {
   limitedEdition?: boolean;
   callForPricing?: boolean;
   productionQuantity?: string;
+  salePercent?: number;
 }): PublicListing {
   return asPublicListing({
     id: doc._id.toString(),
@@ -103,7 +108,8 @@ function fromDoc(doc: {
     availabilityNote: doc.availabilityNote,
     limitedEdition: doc.limitedEdition,
     callForPricing: doc.callForPricing,
-    productionQuantity: doc.productionQuantity
+    productionQuantity: doc.productionQuantity,
+    salePercent: doc.salePercent
   });
 }
 
@@ -200,4 +206,32 @@ export function filterBySection(listings: PublicListing[], section?: ListingCate
 
 export function filterLimitedEditions(listings: PublicListing[]) {
   return listings.filter((listing) => listing.limitedEdition);
+}
+
+export async function getSaleListings(): Promise<PublicListing[]> {
+  const listings = await getPublishedListings();
+  return listings.filter((listing) => isOnSale(listing));
+}
+
+export async function getListingForCheckout(listingId?: string, productId?: string): Promise<PublicListing | null> {
+  const id = listingId?.trim() || "";
+  const sku = productId?.trim() || "";
+  if (!id && !sku) return null;
+  try {
+    await connectMongo();
+    if (id && /^[a-fA-F0-9]{24}$/.test(id)) {
+      const byId = await Listing.findById(id).lean();
+      if (byId && byId.published !== false) return fromDoc(byId);
+    }
+    if (sku) {
+      const bySku = await Listing.findOne({
+        published: true,
+        $or: [{ slug: sku }, { storefrontProductId: sku }]
+      }).lean();
+      if (bySku) return fromDoc(bySku);
+    }
+  } catch {
+    return null;
+  }
+  return null;
 }

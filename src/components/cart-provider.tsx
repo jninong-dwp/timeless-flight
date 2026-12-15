@@ -1,7 +1,7 @@
 "use client";
 
 import { Listing } from "@/data/listings";
-import { canAddToCart, type ShopListing } from "@/lib/listing-types";
+import { canAddToCart, listingCartPriceUsd, type ShopListing } from "@/lib/listing-types";
 import { createContext, ReactNode, useContext, useMemo, useState } from "react";
 
 export interface CartItem {
@@ -31,7 +31,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
     if (!canAddToCart({
       inStock: listing.inStock === true,
       priceUsd: listing.priceUsd,
-      callForPricing: "callForPricing" in listing ? listing.callForPricing : listing.priceUsd <= 0
+      callForPricing: "callForPricing" in listing ? listing.callForPricing : listing.priceUsd <= 0,
+      salePercent: "salePercent" in listing ? listing.salePercent : 0
     })) {
       return;
     }
@@ -50,7 +51,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
           productId,
           listingId: listing.id,
           name: listing.name,
-          price: listing.priceUsd,
+          price: listingCartPriceUsd({
+            priceUsd: listing.priceUsd,
+            callForPricing: "callForPricing" in listing ? listing.callForPricing : listing.priceUsd <= 0,
+            salePercent: "salePercent" in listing ? listing.salePercent : 0
+          }),
           quantity: 1
         }
       ];

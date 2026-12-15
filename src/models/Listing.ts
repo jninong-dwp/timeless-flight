@@ -26,7 +26,8 @@ const ListingSchema = new Schema(
     callForPricing: { type: Boolean, default: false },
     productionQuantity: { type: String, default: "" },
     buyChannel: { type: String, enum: ["ghl", "ebay"], default: "ghl" },
-    ebayItemId: { type: String, default: "" }
+    ebayItemId: { type: String, default: "" },
+    salePercent: { type: Number, default: 0 }
   },
   { timestamps: true, suppressReservedKeysWarning: true }
 );

@@ -10,6 +10,7 @@ export const dynamic = "force-dynamic";
 const STATIC_PATHS = [
   "/",
   "/listings",
+  "/sale",
   "/vintage",
   "/project-watches",
   "/limited-editions",

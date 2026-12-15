@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useCart } from "@/components/cart-provider";
 import { RemoteImage } from "@/components/remote-image";
-import { listingSection, canAddToCart, formatListingPrice, isCallForPricing, stockLabel, type ShopListing } from "@/lib/listing-types";
+import { ListingPrice } from "@/components/listing-price";
+import { listingSection, canAddToCart, isCallForPricing, isOnSale, stockLabel, type ShopListing } from "@/lib/listing-types";
 import { SITE_PHONE_HREF } from "@/lib/site";
 
 interface ListingCardProps {
@@ -52,6 +53,11 @@ export function ListingCard({ listing, compact = false }: ListingCardProps) {
                 Limited
               </span>
             ) : null}
+            {isOnSale(listing) ? (
+              <span className="rounded-full bg-red-900/85 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-amber-100">
+                Sale
+              </span>
+            ) : null}
           </div>
         </div>
       </Link>
@@ -67,7 +73,7 @@ export function ListingCard({ listing, compact = false }: ListingCardProps) {
             {listing.year} • {listing.condition}
           </p>
         )}
-        <p className="text-base font-semibold">{formatListingPrice(listing)}</p>
+        <ListingPrice listing={listing} />
         {!inStock ? <p className="text-[11px] leading-snug text-amber-200/90">{stockLabel(listing)}</p> : null}
         <div className="flex flex-wrap gap-2 pt-1">
           <Link href={`/listings/${listing.slug}`} className="btn-gradient-secondary inline-block !px-3 !py-1.5 text-xs">

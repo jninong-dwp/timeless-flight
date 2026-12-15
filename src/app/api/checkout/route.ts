@@ -11,6 +11,8 @@ import {
 import { getInsuranceSettings, getShippingRates, getTaxSettings } from "@/lib/shipping-settings";
 import { checkPromotion } from "@/lib/promo";
 import { dollarsToCents, getSiteUrl, getStripe, isStripeConfigured } from "@/lib/stripe";
+import { canAddToCart, listingCartPriceUsd } from "@/lib/listing-types";
+import { getListingForCheckout } from "@/lib/listings-service";
 import { quoteWatchTax } from "@/lib/tax";
 import { AbandonedCart } from "@/models/AbandonedCart";
 import { Order } from "@/models/Order";
@@ -107,20 +109,38 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Cart is empty." }, { status: 400 });
     }
 
-    const normalizedItems = items.map((item) => {
+    const normalizedItems = [];
+    for (const item of items) {
       const quantity = Math.max(1, Math.floor(Number(item.quantity) || 1));
-      const price = Number(item.price);
-      if (!item.productId || !item.name || !Number.isFinite(price) || price < 0) {
+      const fallbackPrice = Number(item.price);
+      if (!item.productId || !item.name || !Number.isFinite(fallbackPrice) || fallbackPrice < 0) {
         throw new Error("Each cart item needs productId, name, and a valid price.");
       }
-      return {
+      const listing = await getListingForCheckout(
+        item.listingId ? String(item.listingId) : "",
+        String(item.productId)
+      );
+      if (listing) {
+        if (!canAddToCart(listing)) {
+          throw new Error(`${listing.name} is not available for checkout.`);
+        }
+        normalizedItems.push({
+          productId: listing.storefrontProductId || listing.slug,
+          listingId: listing.id,
+          name: listing.name,
+          priceUsd: listingCartPriceUsd(listing),
+          quantity
+        });
+        continue;
+      }
+      normalizedItems.push({
         productId: String(item.productId),
         listingId: item.listingId ? String(item.listingId) : "",
         name: String(item.name),
-        priceUsd: price,
+        priceUsd: fallbackPrice,
         quantity
-      };
-    });
+      });
+    }
 
     const subtotalUsd = normalizedItems.reduce((sum, item) => sum + item.priceUsd * item.quantity, 0);
 

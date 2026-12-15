@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { isPlaceholderImage, listingSection, type ShopListing } from "@/lib/listing-types";
+import { isPlaceholderImage, listingCartPriceUsd, listingSection, type ShopListing } from "@/lib/listing-types";
 import { toDisplayImageUrl } from "@/lib/r2-display";
 import { SITE_NAME, SITE_URL, absoluteUrl } from "@/lib/site";
 
@@ -73,7 +73,7 @@ export function listingProductJsonLd(listing: ShopListing) {
     seller: { "@type": "Organization", name: SITE_NAME }
   };
   if (!listing.callForPricing && listing.priceUsd > 0) {
-    offer.price = listing.priceUsd;
+    offer.price = listingCartPriceUsd(listing);
   }
 
   return {
